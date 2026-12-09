@@ -32,8 +32,8 @@ export default function load(configInput, action, path) {
 function run(file) {
   const monitors = getMonitors();
   createCacheDirectory();
-  copyToCache(file || pickRandom());
-  setWallpaper(monitors);
+  const cachedWallpaper = copyToCache(file || pickRandom());
+  setWallpaper(monitors, cachedWallpaper);
 }
 
 /** @type {() => string} */
@@ -43,25 +43,27 @@ function pickRandom() {
   return wallpapers[index];
 }
 
-/** @type {(file: string) => void} */
+/**
+ * Copies the wallpaper into the cache using a unique filename. Hyprpaper won't
+ * reload a wallpaper whose path hasn't changed, so each update needs a new name.
+ * @type {(file: string) => string}
+ */
 function copyToCache(file) {
-  executeBash(
-    `cp ${config.directory}/${file} ${config.cacheDirectory}/${config.cacheFile}`,
-  );
+  const cachePath = `${config.cacheDirectory}/${config.cacheFile}-${Date.now()}`;
+  // Remove previously cached wallpapers so they don't accumulate
+  executeBash(`rm -f ${config.cacheDirectory}/${config.cacheFile}-*`);
+  executeBash(`cp ${config.directory}/${file} ${cachePath}`);
+  return cachePath;
 }
 
-/** @type {(monitors: Array<string>) => void}*/
-function setWallpaper(monitors) {
-  const wallpaperToLoad = `${config.cacheDirectory}/${config.cacheFile}`;
+/** @type {(monitors: Array<string>, wallpaperToLoad: string) => void}*/
+function setWallpaper(monitors, wallpaperToLoad) {
 
   // Don't set the wallpaper if none exists
   if (!wallpaperToLoad) {
     console.log("Missing wallpaper in cache");
     return;
   }
-
-  executeBash("hyprctl hyprpaper unload all");
-  executeBash(`hyprctl hyprpaper preload "${wallpaperToLoad}"`);
 
   for (const monitor of monitors) {
     executeBash(`hyprctl hyprpaper wallpaper "${monitor},${wallpaperToLoad}"`);
