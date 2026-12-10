@@ -46,13 +46,16 @@ function pickRandom() {
 /**
  * Copies the wallpaper into the cache using a unique filename. Hyprpaper won't
  * reload a wallpaper whose path hasn't changed, so each update needs a new name.
+ * A copy is also kept at a static path for tools like hyprlock that need a fixed filename.
  * @type {(file: string) => string}
  */
 function copyToCache(file) {
-  const cachePath = `${config.cacheDirectory}/${config.cacheFile}-${Date.now()}`;
+  const staticPath = `${config.cacheDirectory}/${config.cacheFile}`;
+  const cachePath = `${staticPath}-${Date.now()}`;
   // Remove previously cached wallpapers so they don't accumulate
-  executeBash(`rm -f ${config.cacheDirectory}/${config.cacheFile}-*`);
+  executeBash(`rm -f ${staticPath}-*`);
   executeBash(`cp ${config.directory}/${file} ${cachePath}`);
+  executeBash(`cp ${cachePath} ${staticPath}`);
   return cachePath;
 }
 
